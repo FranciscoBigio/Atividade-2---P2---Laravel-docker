@@ -1,0 +1,58 @@
+# /docker-compose.yml
+version: '3.8'
+
+services:
+  # Serviço 1: A Aplicação (PHP-FPM)
+  app:
+    build:
+      context: .
+      dockerfile: ./docker/php/Dockerfile
+    container_name: laravel_app
+    working_dir: /var/www/html
+    volumes:
+      - ./app:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - laravel-net
+
+  # Serviço 2: O Servidor Web (Nginx)
+  nginx:
+    image: nginx:alpine
+    container_name: laravel_nginx
+    ports:
+      - "8000:80"  # Acesse no host via: http://localhost:8000
+    volumes:
+      - ./app:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - laravel-net
+
+  # Serviço 3: O Banco de Dados (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: laravel_db
+    restart: unless-stopped
+    ports:
+      # Porta para conectar via HeidiSQL/DBeaver no seu PC (opcional)
+      - "33066:3306"
+    environment:
+      MYSQL_DATABASE: laravel_aula_db
+      MYSQL_USER: laravel_user
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - laravel-net
+
+# Define as redes e volumes
+networks:
+  laravel-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
